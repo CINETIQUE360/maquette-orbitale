@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Maquette Orbitale 3D - Votre Projet</title>
+    <style>
+        body { margin: 0; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif; color: #fff; }
+        canvas { display: block; }
+        
+        .ui-container {
+            position: absolute;
+            left: 20px;
+            width: auto;
+            z-index: 10;
+        }
+        #level-ui-container {
+            top: 20px;
+        }
+        #apartment-ui-container {
+            bottom: 20px;
+        }
+
+        .toggle-btn {
+             width: auto; 
+             white-space: nowrap; 
+             padding: 12px 18px;
+             border-radius: 8px;
+             border: 1px solid rgba(255, 255, 255, 0.2);
+             background-color: rgba(45, 85, 155, 0.8);
+             color: #fff;
+             box-sizing: border-box;
+             font-size: 1em;
+             text-align: left;
+             cursor: pointer;
+             box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+             transition: background-color 0.2s, transform 0.1s;
+        }
+        .toggle-btn:hover {
+            background-color: rgba(65, 105, 185, 0.9);
+        }
+        .toggle-btn:active {
+            transform: scale(0.98);
+        }
+
+        .collapsible-content {
+            display: none;
+            overflow: hidden;
+            background-color: rgba(45, 85, 155, 0.85);
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .collapsible-content.active {
+            display: block;
+        }
+
+        #level-content {
+            position: absolute;
+            top: 110%; 
+            width: 220px; 
+            padding: 10px;
+        }
+
+        #building-selector {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+        }
+        #building-selector button {
+            background: rgba(0,0,0,0.2);
+            border: 1px solid #fff;
+            color: #fff;
+            padding: 5px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        #building-selector button.selected {
+            background: #4a90e2;
+            border-color: #4a90e2;
+        }
+
+        #level-list button {
+            width: 100%; background: none; border: none; padding: 10px; color: white; text-align: left; border-radius: 5px; cursor: pointer;
+        }
+        #level-list button:hover { background-color: rgba(255,255,255,0.1); }
+        #level-list button.selected { background-color: #4a90e2; }
+        
+        #apartment-panel-backdrop {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            z-index: 998;
+        }
+        .modal-panel {
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 90vw;
+            max-width: 800px;
+            padding: 20px;
+            z-index: 999;
+            display: none;
+        }
+        .modal-panel.active {
+            display: block;
+        }
+        .modal-panel .close-panel-btn {
+            position: absolute;
+            top: 10px; right: 15px;
+            font-size: 28px;
+            background: none;
+            border: none;
+            color: #aaa;
+            cursor: pointer;
+        }
+
+        #apartment-table-container, #apartment-details-content { max-height: 50vh; overflow-y: auto; margin-top: 10px; }
+        input[type="text"], input[type="number"] { width: 100%; padding: 10px; border-radius: 5px; border: 1px solid #777; background-color: #333; color: #fff; box-sizing: border-box; font-size: 1em; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.9em; }
+        th, td { padding: 8px 5px; text-align: left; border-bottom: 1px solid #4a90e2; }
+        thead th { background-color: rgba(0, 0, 0, 0.4); position: sticky; top: 0; }
+        tbody tr { cursor: pointer; transition: background-color 0.2s; }
+        tbody tr:hover { background-color: rgba(74, 144, 226, 0.3); }
+        
+        .budget-filter {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        #apartment-details-content .details-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+        #apartment-details-content p { margin: 5px 0; }
+        #apartment-details-content button { margin-top: 10px; }
+        
+        .modal { display: none; position: fixed; z-index: 1000; padding-top: 60px; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.9); }
+        .modal-content { margin: auto; display: block; max-width: 80%; max-height: 80vh; }
+        .close-btn { position: absolute; top: 15px; right: 35px; color: #f1f1f1; font-size: 40px; font-weight: bold; transition: 0.3s; }
+        .close-btn:hover, .close-btn:focus { color: #bbb; text-decoration: none; cursor: pointer; }
+        .prev-btn, .next-btn { cursor: pointer; position: absolute; top: 50%; width: auto; padding: 16px; margin-top: -50px; color: white; font-weight: bold; font-size: 20px; transition: 0.6s ease; border-radius: 0 3px 3px 0; user-select: none; }
+        .next-btn { right: 0; border-radius: 3px 0 0 3px; }
+        .prev-btn:hover, .next-btn:hover { background-color: rgba(0,0,0,0.8); }
+        #gallery-caption { text-align: center; color: #ccc; padding: 10px 0; font-size: 1.2em; }
+
+        .building-label {
+            color: #000;
+            background-color: rgba(255, 255, 255, 0.7);
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        
+        @media (max-width: 768px) {
+            #level-content {
+                width: calc(100vw - 40px);
+            }
+            #level-list {
+                display: flex;
+                overflow-x: auto;
+                padding-bottom: 5px;
+            }
+            #level-list button {
+                flex-shrink: 0;
+                width: auto;
+                padding: 10px 15px;
+                background-color: rgba(255,255,255,0.1);
+                margin-right: 10px;
+            }
+            #level-list::-webkit-scrollbar { height: 4px; }
+            #level-list::-webkit-scrollbar-thumb { background: #888; border-radius: 2px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="level-ui-container" class="ui-container">
+        <button id="level-toggle" class="toggle-btn">Choisir un niveau ▶</button>
+        <div id="level-content" class="collapsible-content">
+            <div id="building-selector"></div>
+            <div id="level-list"></div>
+        </div>
+    </div>
+    <div id="apartment-ui-container" class="ui-container">
+        <button id="apartments-toggle" class="toggle-btn">Recherche appartement ▶</button>
+    </div>
+
+    <div id="apartment-panel-backdrop"></div>
+    <div id="apartments-content-panel" class="collapsible-content modal-panel">
+        <button class="close-panel-btn">&times;</button>
+        <div id="apartment-list-view">
+            <h3 style="margin-top:0;">Rechercher un appartement</h3>
+            <input type="text" id="search-input" placeholder="Rechercher par nom, type...">
+            <div class="budget-filter">
+                <input type="number" id="min-budget" placeholder="Budget min (MAD)">
+                <input type="number" id="max-budget" placeholder="Budget max (MAD)">
+            </div>
+            <div id="apartment-table-container">
+                <table>
+                    <thead><tr><th>N°</th><th>Bât.</th><th>Type</th><th>Étage</th><th>m²</th><th>Prix</th></tr></thead>
+                    <tbody id="apartments-tbody"></tbody>
+                </table>
+            </div>
+        </div>
+        <div id="apartment-details-view" style="display: none;">
+             <button id="back-to-list-btn" class="toggle-btn" style="width: auto; padding: 8px 12px; margin-bottom: 15px;">&larr; Retour à la liste</button>
+             <h3 id="details-title" style="margin-top:0;">Détails de l'appartement</h3>
+             <div id="apartment-details-content"></div>
+        </div>
+    </div>
+
+    <div id="gallery-modal" class="modal">
+        <span class="close-btn">&times;</span>
+        <img class="modal-content" id="gallery-image">
+        <div id="gallery-caption"></div>
+        <a class="prev-btn">&#10094;</a>
+        <a class="next-btn">&#10095;</a>
+    </div>
+
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+        }
+    }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+        import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+        const NIVEAUX = [
+            { name: 'RDC',       endPercent: 0.18 },
+            { name: 'Etage 1',   endPercent: 0.31 },
+            { name: 'Etage 2',   endPercent: 0.44 },
+            { name: 'Etage 3',   endPercent: 0.57 },
+            { name: 'Etage 4',   endPercent: 0.70 },
+            { name: 'Etage 5',   endPercent: 0.83 },
+            { name: 'Terrasse',  endPercent: 1.0 },
+        ];
+        let allApartments = [];
+        let modelReady = false;
+        let activeBuildingForClipping = null;
+        
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0xffffff); 
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(120, 60, 0);
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.body.appendChild(renderer.domElement);
+        renderer.localClippingEnabled = true;
+
+        let css2dRenderer = new CSS2DRenderer();
+        css2dRenderer.setSize(window.innerWidth, window.innerHeight);
+        css2dRenderer.domElement.style.position = 'absolute';
+        css2dRenderer.domElement.style.top = '0px';
+        css2dRenderer.domElement.style.pointerEvents = 'none';
+        document.body.appendChild(css2dRenderer.domElement);
+        
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.minDistance = 20;
+        controls.maxDistance = 300;
+        controls.maxPolarAngle = Math.PI / 2 - 0.05;
+
+        scene.add(new THREE.AmbientLight(0xffffff, 1.8)); 
+        const directionalLight = new THREE.DirectionalLight(0xffffff, 2.2);
+        directionalLight.position.set(50, 80, 20);
+        scene.add(directionalLight);
+        
+        const clipPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1000);
+
+        const loader = new GLTFLoader();
+        // ATTENTION : Ce lien est instable et peut cesser de fonctionner à tout moment.
+        const modelUrl = 'https://files.catbox.moe/czym4n.glb';
+        
+        loader.load(modelUrl, (gltf) => {
+            const model = gltf.scene;
+
+            const preScaleBox = new THREE.Box3().setFromObject(model);
+            const center = preScaleBox.getCenter(new THREE.Vector3());
+            model.position.x -= center.x;
+            model.position.z -= center.z;
+            const size = preScaleBox.getSize(new THREE.Vector3());
+            const maxDim = Math.max(size.x, size.y, size.z);
+            const scale = 50 / maxDim;
+            model.scale.set(scale, scale, scale);
+            const postScaleBox = new THREE.Box3().setFromObject(model);
+            model.position.y -= postScaleBox.min.y;
+
+            const buildingA = model;
+            const buildingB = model.clone();
+            buildingB.traverse(child => { if(child.isMesh){ child.material = child.material.clone(); } });
+            const buildingC = model.clone();
+            buildingC.traverse(child => { if(child.isMesh){ child.material = child.material.clone(); } });
+
+            const buildingBox = new THREE.Box3().setFromObject(buildingA);
+            const buildingSize = buildingBox.getSize(new THREE.Vector3());
+            const spacing = buildingSize.x * 1.0;
+
+            buildingA.position.x = -spacing;
+            buildingC.position.x = spacing;
+            
+            const buildings = [buildingA, buildingB, buildingC];
+            const group = new THREE.Group();
+            buildings.forEach(b => group.add(b));
+            scene.add(group);
+
+            const groupCenter = new THREE.Box3().setFromObject(group).getCenter(new THREE.Vector3());
+            controls.target.copy(groupCenter);
+            
+            buildings.forEach((b, index) => {
+                const buildingName = `Bâtiment ${String.fromCharCode(65 + index)}`;
+                b.name = buildingName;
+                b.traverse((child) => {
+                    if (child.isMesh) {
+                        child.material.side = THREE.DoubleSide;
+                        child.material.clippingPlanes = [clipPlane];
+                        child.material.clipShadows = true;
+                    }
+                });
+                
+                const div = document.createElement('div');
+                div.className = 'building-label';
+                div.textContent = buildingName;
+                const label = new CSS2DObject(div);
+                const box = new THREE.Box3().setFromObject(b);
+                const labelSize = box.getSize(new THREE.Vector3());
+                label.position.set(b.position.x, labelSize.y + 10, b.position.z);
+                group.add(label);
+            });
+            
+            modelReady = true;
+
+            updateClippingOptions(buildingSize.y);
+            generateApartmentData();
+            updateApartmentList();
+        }, undefined, (error) => {
+             alert("Le modèle 3D n'a pas pu être chargé. Le lien est probablement expiré ou inaccessible. Veuillez fournir un nouveau lien valide.");
+             console.error("Erreur de chargement du modèle:", error);
+        });
+
+        const levelToggle = document.getElementById('level-toggle');
+        const levelContent = document.getElementById('level-content');
+        const buildingSelectorContainer = document.getElementById('building-selector');
+        const levelList = document.getElementById('level-list');
+        const apartmentsToggle = document.getElementById('apartments-toggle');
+        const apartmentsPanel = document.getElementById('apartments-content-panel');
+        const apartmentBackdrop = document.getElementById('apartment-panel-backdrop');
+        const searchInput = document.getElementById('search-input');
+        const minBudgetInput = document.getElementById('min-budget');
+        const maxBudgetInput = document.getElementById('max-budget');
+        const tableBody = document.getElementById('apartments-tbody');
+        const apartmentDetailsView = document.getElementById('apartment-details-view');
+        const backToListBtn = document.getElementById('back-to-list-btn');
+        const galleryModal = document.getElementById('gallery-modal');
+        const galleryImage = document.getElementById('gallery-image');
+        const galleryCaption = document.getElementById('gallery-caption');
+        const closeBtn = document.querySelector('.modal .close-btn');
+        const prevBtn = document.querySelector('.modal .prev-btn');
+        const nextBtn = document.querySelector('.modal .next-btn');
+        
+        function setupBuildingSelector() {
+            const buildingNames = ['Tous', 'A', 'B', 'C'];
+            buildingSelectorContainer.innerHTML = '';
+            buildingNames.forEach(name => {
+                const btn = document.createElement('button');
+                btn.textContent = name;
+                btn.dataset.building = name;
+                if (name === 'Tous') {
+                    btn.classList.add('selected');
+                }
+                buildingSelectorContainer.appendChild(btn);
+            });
+        }
+        
+        function applyClipping() {
+            if (!modelReady) return;
+
+            const selectedLevelButton = levelList.querySelector('button.selected');
+            if (!selectedLevelButton) return;
+            const levelIndex = parseInt(selectedLevelButton.dataset.levelIndex, 10);
+
+            const anyBuilding = scene.getObjectByName("Bâtiment A");
+            if (!anyBuilding) return;
+            const modelBox = new THREE.Box3().setFromObject(anyBuilding);
+            const modelHeight = modelBox.getSize(new THREE.Vector3()).y;
+
+            let cutHeight = modelHeight + 10;
+            if (levelIndex !== -1) {
+                const niveau = NIVEAUX[levelIndex];
+                cutHeight = modelHeight * niveau.endPercent;
+            }
+            clipPlane.constant = cutHeight;
+
+            const buildings = ['Bâtiment A', 'Bâtiment B', 'Bâtiment C'];
+            buildings.forEach(name => {
+                const buildingObject = scene.getObjectByName(name);
+                if (buildingObject) {
+                    const shouldClip = !activeBuildingForClipping || name === activeBuildingForClipping;
+                    buildingObject.traverse(child => {
+                        if (child.isMesh) {
+                            child.material.clippingPlanes = shouldClip ? [clipPlane] : null;
+                        }
+                    });
+                }
+            });
+        }
+
+        function generateApartmentData() {
+            const types = ["F1", "F2", "F3", "F4", "F5"];
+            const orientations = ["Nord", "Sud", "Est", "Ouest", "Sud-Ouest", "Nord-Est"];
+            const buildings = ['A', 'B', 'C'];
+            let idCounter = 1;
+            
+            buildings.forEach(buildingLetter => {
+                for (let etage = 0; etage < NIVEAUX.length; etage++) {
+                    for (let i = 1; i <= 3; i++) {
+                        const type = types[Math.floor(Math.random() * types.length)];
+                        const superficie = 25 + Math.floor(Math.random() * 100);
+                        const prixBrut = (superficie * (12000 + etage * 500));
+                        allApartments.push({
+                            id: idCounter - 1,
+                            building: buildingLetter,
+                            etage: etage,
+                            nom: `Lot ${idCounter}`,
+                            type: type,
+                            superficie: superficie,
+                            prixBrut: prixBrut,
+                            prix: prixBrut.toLocaleString("fr-MA") + " MAD",
+                            orientation: orientations[Math.floor(Math.random() * orientations.length)],
+                            gallery: [
+                                { src: `https://placehold.co/1200x800/FFFFFF/000000?text=Plan+2D%0ALot+${idCounter}`, caption: "Plan 2D" },
+                                { src: `https://placehold.co/1200x800/EEEEEE/000000?text=Plan+3D%0ALot+${idCounter}`, caption: "Plan 3D" },
+                                { src: `https://placehold.co/1200x800/DDDDDD/000000?text=Perspective%0ALot+${idCounter}`, caption: "Perspective" }
+                            ]
+                        });
+                        idCounter++;
+                    }
+                }
+            });
+        }
+        
+        function populateTable(apartments) {
+            tableBody.innerHTML = '';
+            apartments.forEach(apt => {
+                const row = document.createElement('tr');
+                row.dataset.id = apt.id;
+                const etageName = NIVEAUX[apt.etage]?.name || 'N/A';
+                row.innerHTML = `<td>${apt.nom}</td><td>${apt.building}</td><td>${apt.type}</td><td>${etageName}</td><td>${apt.superficie}</td><td>${apt.prix}</td>`;
+                tableBody.appendChild(row);
+            });
+        }
+        
+        function updateApartmentList() {
+            const termeRecherche = searchInput.value.toLowerCase();
+            const minBudget = parseFloat(minBudgetInput.value) || 0;
+            const maxBudget = parseFloat(maxBudgetInput.value) || Infinity;
+            let filteredApartments = allApartments.filter(apt => {
+                const textMatch = !termeRecherche || Object.values(apt).join(' ').toLowerCase().includes(termeRecherche);
+                const budgetMatch = apt.prixBrut >= minBudget && apt.prixBrut <= maxBudget;
+                return textMatch && budgetMatch;
+            });
+            populateTable(filteredApartments);
+        }
+        
+        function updateClippingOptions(modelHeight) {
+            levelList.innerHTML = '';
+            const createButton = (text, levelIndex) => {
+                const button = document.createElement('button');
+                button.textContent = text;
+                button.dataset.levelIndex = levelIndex;
+                if (levelIndex === -1) {
+                    button.classList.add('selected');
+                }
+                levelList.appendChild(button);
+            };
+            createButton("Vue d'ensemble", -1);
+            NIVEAUX.forEach((niveau, index) => {
+                createButton(niveau.name, index);
+            });
+            clipPlane.constant = modelHeight + 10;
+        }
+        
+        function openGallery(apt) {
+            let currentGalleryImages = apt.gallery;
+            let currentImageIndex = 0;
+            
+            function showImage(index) {
+                if (!currentGalleryImages || currentGalleryImages.length === 0) return;
+                galleryImage.src = currentGalleryImages[index].src;
+                galleryCaption.textContent = currentGalleryImages[index].caption;
+            }
+            
+            function showNextImage() {
+                currentImageIndex = (currentImageIndex + 1) % currentGalleryImages.length;
+                showImage(currentImageIndex);
+            }
+        
+            function showPrevImage() {
+                currentImageIndex = (currentImageIndex - 1 + currentGalleryImages.length) % currentGalleryImages.length;
+                showImage(currentImageIndex);
+            }
+
+            showImage(0);
+            galleryModal.style.display = 'block';
+
+            closeBtn.onclick = () => galleryModal.style.display = 'none';
+            nextBtn.onclick = showNextImage;
+            prevBtn.onclick = showPrevImage;
+        }
+
+        function showApartmentDetails(apt) {
+            const apartmentListView = document.getElementById('apartment-list-view');
+            const apartmentDetailsView = document.getElementById('apartment-details-view');
+            apartmentListView.style.display = 'none';
+            apartmentDetailsView.style.display = 'block';
+            const detailsContent = document.getElementById('apartment-details-content');
+            
+            document.getElementById('details-title').textContent = `Détails du ${apt.nom}`;
+            detailsContent.innerHTML = `
+                <div class="details-grid">
+                    <p><strong>Bâtiment:</strong> ${apt.building}</p>
+                    <p><strong>Type:</strong> ${apt.type}</p>
+                    <p><strong>Superficie:</strong> ${apt.superficie} m²</p>
+                    <p><strong>Prix:</strong> ${apt.prix}</p>
+                    <p><strong>Orientation:</strong> ${apt.orientation}</p>
+                </div>
+                <button id="gallery-btn">Voir la galerie (plans/photos)</button>
+            `;
+            document.getElementById('gallery-btn').addEventListener('click', () => openGallery(apt));
+        }
+        
+        function showApartmentList() {
+            document.getElementById('apartment-details-view').style.display = 'none';
+            document.getElementById('apartment-list-view').style.display = 'block';
+        }
+        
+        setupBuildingSelector();
+        levelToggle.addEventListener('click', () => {
+            levelContent.classList.toggle('active');
+            levelToggle.textContent = levelContent.classList.contains('active') ? 'Choisir un niveau ▼' : 'Choisir un niveau ▶';
+            if (apartmentsPanel.classList.contains('active')) {
+                hideApartmentPanel();
+            }
+        });
+        
+        apartmentsToggle.addEventListener('click', () => {
+            levelContent.classList.remove('active');
+            levelToggle.textContent = 'Choisir un niveau ▶';
+            apartmentsPanel.classList.add('active');
+            apartmentBackdrop.style.display = 'block';
+            showApartmentList();
+        });
+        
+        function hideApartmentPanel() {
+            apartmentsPanel.classList.remove('active');
+            apartmentBackdrop.style.display = 'none';
+        }
+        
+        apartmentsPanel.querySelector('.close-panel-btn').addEventListener('click', hideApartmentPanel);
+        apartmentBackdrop.addEventListener('click', hideApartmentPanel);
+        backToListBtn.addEventListener('click', showApartmentList);
+        
+        buildingSelectorContainer.addEventListener('click', (event) => {
+            if (event.target.tagName === 'BUTTON') {
+                const selectedBuilding = event.target.dataset.building;
+                activeBuildingForClipping = selectedBuilding === 'Tous' ? null : `Bâtiment ${selectedBuilding}`;
+                
+                buildingSelectorContainer.querySelectorAll('button').forEach(b => b.classList.remove('selected'));
+                event.target.classList.add('selected');
+                
+                applyClipping();
+            }
+        });
+
+        levelList.addEventListener('click', (event) => {
+            if (event.target.tagName === 'BUTTON') {
+                const currentSelected = levelList.querySelector('.selected');
+                if (currentSelected) { currentSelected.classList.remove('selected'); }
+                event.target.classList.add('selected');
+                applyClipping();
+            }
+        });
+        
+        searchInput.addEventListener('input', updateApartmentList);
+        minBudgetInput.addEventListener('input', updateApartmentList);
+        maxBudgetInput.addEventListener('input', updateApartmentList);
+        
+        tableBody.addEventListener('click', (event) => {
+            const row = event.target.closest('tr');
+            if (!row) return;
+            const aptId = parseInt(row.dataset.id);
+            const apt = allApartments.find(a => a.id === aptId);
+            if (apt) showApartmentDetails(apt);
+        });
+        
+        window.addEventListener('keydown', (e) => {
+            if (galleryModal.style.display === 'block') {
+                if (e.key === 'ArrowRight') nextBtn.click();
+                if (e.key === 'ArrowLeft') prevBtn.click();
+                if (e.key === 'Escape') closeBtn.click();
+            }
+        });
+        
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            renderer.render(scene, camera);
+            css2dRenderer.render(scene, camera);
+        }
+        
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            css2dRenderer.setSize(window.innerWidth, window.innerHeight);
+        });
+        
+        animate();
+    </script>
+</body>
+</html>
+
